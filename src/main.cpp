@@ -4,14 +4,74 @@
 #include "CImg.h"
 #include "../include/WavFile.h"
 
+uint32_t getGrayscale(cimg_library::CImg<u_char> &src, uint32_t x, uint32_t y) {
+    uint32_t grayscale = static_cast<uint32_t>((src(x,y,0,0) * 0.299f) + (src(x,y,0,1) * 0.587f) + (src(x,y,0,2) * 0.114f));
+    return grayscale;
+}
+
 int main(int argc, char *argv[]) {
-    cimg_library::CImg<u_char> src("../other/color-cat.png");
-    uint32_t spectral_res = 256;
+    cimg_library::CImg<u_char> src("../other/kalrinek.png");
+    uint32_t spectralRes = 512;
+    double lowFreqLimit = 20.0;
+    double highFreqLimit = 18000.0;
+    uint32_t pixelPerSecond = 128;
+    uint32_t fs = 44100;
+    double amplitude = 1.0 / static_cast<double>(spectralRes);
+    amplitude = 1.0;
+
+    double freqStepHz = (highFreqLimit-lowFreqLimit)/static_cast<double>(spectralRes);
+    uint32_t timeStepSamples = fs / pixelPerSecond;
+
+    std::cout << std::fixed << std::setprecision(3) << "freqStepHz: " << freqStepHz << std::endl;
+    std::cout << "timeStepSamples: " << timeStepSamples << std::endl;
+
     double ratio = src.width()/static_cast<double>(src.height());
-    std::cout << std::fixed << std::setprecision(3) << ratio << std::endl;
+    std::cout << "ratio: " << std::fixed << std::setprecision(3) << ratio << std::endl;
     std::cout << "original: x: " << src.width() << " y: " << src.height() << std::endl;
-    src.resize(spectral_res * ratio, spectral_res);
+    src.resize(spectralRes * ratio, spectralRes);
     std::cout << "resized: x: " << src.width() << " y: " << src.height() << std::endl;
+
+    std::vector<int16_t> buffer;
+    buffer.resize(timeStepSamples*src.width(), 0);
+
+    uint32_t tailoffSamples = 20;
+    double tailoffDecrement = 1.0 / tailoffSamples;
+
+    uint32_t cnt = 0;
+
+    for (uint32_t y=0; y<src.height(); ++y) {
+        for (uint32_t x=0; x<src.width(); ++x) {
+            //while( getGrayscale(src,cnt,y) == getGrayscale(src,cnt+1,y) ) {
+            //    ++cnt;
+            //}
+            double currFreq = y * freqStepHz;
+            //amplitude = (1.0 - (getGrayscale(src,x,y) / 256.0)) / 512.0;
+            amplitude = (getGrayscale(src,x,y) / 256.0) / 512.0;
+            for(uint32_t it=0; it < timeStepSamples; ++it) {
+                double sampleD = amplitude * std::sin((2 * M_PIl * it * currFreq) / fs);
+
+
+                if(it >= timeStepSamples - tailoffSamples) {
+                    cnt++;
+                    sampleD = sampleD * (1-(cnt*tailoffDecrement));
+
+                }
+
+                uint16_t sample = static_cast<int16_t>(sampleD * INT16_MAX);
+
+                buffer[(x*timeStepSamples)+it] = buffer[(x*timeStepSamples)+it] + sample;
+            }
+
+            //x = x + cnt;
+            cnt = 0;
+        }
+
+    }
+
+    auto outputWav = std::unique_ptr<wf::WavFile>(new wf::WavFile());
+    outputWav->save(buffer, fs, "../other/spect.wav");
+
+    /*
     cimg_library::CImg<u_char> dst(src.width(), src.height(), 1, 3);
 
     for (uint32_t y=0; y<src.height(); ++y)
@@ -21,12 +81,12 @@ int main(int argc, char *argv[]) {
             const uint32_t color[] = {grayscale, grayscale, grayscale};
             dst.draw_point(x,y,color);
 
-            /* color access
-            std::cout << x << "," << y << ": ";
-            std::cout << "R: " << static_cast<uint32_t>(src(x,y,0,0));
-            std::cout << "G: " << static_cast<uint32_t>(src(x,y,0,1));
-            std::cout << "B: " << static_cast<uint32_t>(src(x,y,0,2)) << std::endl;
-            */
+            //color access
+            //std::cout << x << "," << y << ": ";
+            //std::cout << "R: " << static_cast<uint32_t>(src(x,y,0,0));
+            //std::cout << "G: " << static_cast<uint32_t>(src(x,y,0,1));
+            //std::cout << "B: " << static_cast<uint32_t>(src(x,y,0,2)) << std::endl;
+
         }
     dst.save("../other/output.png");
 
@@ -70,6 +130,7 @@ int main(int argc, char *argv[]) {
 
     dstGen->save(data2, fs, "../other/sin.wav");
     dstGen2->save(sin_data, fs, "../other/sin2.wav");
+    */
 
     return EXIT_SUCCESS;
 }

@@ -71,7 +71,6 @@ private:
 
 	std::ifstream _srcFile;
 	std::ofstream _dstFile;
-    //std::vector<std::vector<int16_t>> _data;
 
     uint32_t _chunkId;
     uint32_t _chunkSize;
