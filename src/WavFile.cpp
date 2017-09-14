@@ -4,16 +4,18 @@ using namespace wf;
 
 WavFile::WavFile() {
 	std::cout << "WavFile::c'tor" << std::endl;
-    //_data.resize(0, std::vector<int16_t>(0, 0));
+    //data.resize(0, std::vector<int16_t>(0, 0));
+    //std::cout << "sizeof(data): " << sizeof(data) << std::endl;
 }
 
 WavFile::WavFile(std::string srcPath) {
     std::cout << "WavFile::c'tor" << std::endl;
     wfResult result = open(srcPath);
-    if(result != SUCCESS) {
+    if(result != wfResult::SUCCESS) {
         std::cout << "Error: " << static_cast<uint32_t>(result) << std::endl;
     }
     //_data.resize(0, std::vector<int16_t>(0, 0));
+    //std::cout << "sizeof(data): " << sizeof(data) << std::endl;
 }
 
 WavFile::~WavFile() {
@@ -28,17 +30,17 @@ wfResult WavFile::open(std::string srcPath) {
 
     if (!_srcFile.is_open()) {
         std::cout << "Error while opening source file" << std::endl;
-        return FILE_NOT_FOUND;
+        return wfResult::FILE_NOT_FOUND;
     }
 
     if(!loadHeader()) {
         std::cout << "Error while reading header" << std::endl;
-        return HEADER_READ_ERROR;
+        return wfResult::HEADER_READ_ERROR;
     }
 
     if(!testHeader()) {
         std::cout << "Header mismatch (not a wav file?)" << std::endl;
-        return HEADER_MISMATCH;
+        return wfResult::HEADER_MISMATCH;
     }
 
     // fill additional variables like samples per channel etc
@@ -46,10 +48,26 @@ wfResult WavFile::open(std::string srcPath) {
 
     if(!loadSamples()) {
         std::cout << "Error while reading samples" << std::endl;
-        return SAMPLE_READ_ERROR;
+        return wfResult::SAMPLE_READ_ERROR;
     }
 
-    return SUCCESS;
+    return wfResult::SUCCESS;
+}
+
+wfResult WavFile::save(const std::vector<std::vector<int16_t>> &samples, uint32_t fs, std::string dstPath) {
+    _dstFile.open(dstPath.c_str(), std::ios::binary | std::ios::trunc);
+    _sampleRate = fs;
+    updateHeader(samples);
+    storeHeader();
+    storeSamples(samples);
+}
+
+wfResult WavFile::save(const std::vector<int16_t> &samples, uint32_t fs, std::string dstPath) {
+    _dstFile.open(dstPath.c_str(), std::ios::binary | std::ios::trunc);
+    _sampleRate = fs;
+    updateHeader(samples);
+    storeHeader();
+    storeSamples(samples);
 }
 
 void WavFile::SetChunkId(uint32_t chunkId) {
@@ -205,7 +223,7 @@ void WavFile::processHeader() {
 
 bool WavFile::loadSamples() {
     // reserve the memory for the samples vector
-    _data.resize(_channelsNum, std::vector<int16_t> (_samplesPerChannel, 0));
+    data.resize(_channelsNum, std::vector<int16_t> (_samplesPerChannel, 0));
 
     for(uint64_t sampleIter = 0; sampleIter < _samplesPerChannel; ++sampleIter)
     {
@@ -213,9 +231,93 @@ bool WavFile::loadSamples() {
         {
             int16_t sampleBuff;
             _srcFile.read(reinterpret_cast<char *>(&sampleBuff), sizeof(sampleBuff));
+            data[channelIter][sampleIter] = sampleBuff;
+            //std::cout << sampleBuff;
             // sampleFloat = sampleInt / 32768.0f; //(0x8000)
         }
     }
     return true;
+}
 
+void WavFile::constFillHeader() {
+    _chunkId = 1179011410U; //make them static consts or constexpr
+    _format = 1163280727U;
+    _subchunk1Id = 544501094U;
+    _subchunk1Size = 16U;
+    _audioFormat = 1U;
+    _bitsPerSample = 16U;
+    _subchunk2Id = 1635017060U;
+}
+
+bool WavFile::updateHeader() {
+    constFillHeader();
+    _channelsNum = data.size();
+    _byteRate = _sampleRate * _channelsNum * (_bitsPerSample/8);
+    _blockAlign = _channelsNum * (_bitsPerSample/8);
+    _samplesPerChannel = data[0].size();
+
+    _subchunk2Size = _samplesPerChannel * _channelsNum * (_bitsPerSample / 8);
+    _chunkSize = 36U + _subchunk2Size;
+}
+
+bool WavFile::updateHeader(const std::vector<std::vector<int16_t>> &samples) {
+    constFillHeader();
+    _channelsNum = samples.size();
+    _byteRate = _sampleRate * _channelsNum * (_bitsPerSample/8);
+    _blockAlign = _channelsNum * (_bitsPerSample/8);
+    _samplesPerChannel = samples[0].size();
+
+    _subchunk2Size = _samplesPerChannel * _channelsNum * (_bitsPerSample / 8);
+    _chunkSize = 36U + _subchunk2Size;
+}
+
+bool WavFile::updateHeader(const std::vector<int16_t> &samples) {
+    constFillHeader();
+    _channelsNum = 1U;
+    _byteRate = _sampleRate * _channelsNum * (_bitsPerSample/8);
+    _blockAlign = _channelsNum * (_bitsPerSample/8);
+    _samplesPerChannel = samples.size();
+
+    _subchunk2Size = _samplesPerChannel * _channelsNum * (_bitsPerSample / 8);
+    _chunkSize = 36U + _subchunk2Size;
+}
+
+bool WavFile::storeHeader() {
+    _dstFile.write(reinterpret_cast<char *>(&_chunkId), sizeof(_chunkId));
+    _dstFile.write(reinterpret_cast<char *>(&_chunkSize), sizeof(_chunkSize));
+    _dstFile.write(reinterpret_cast<char *>(&_format), sizeof(_format));
+    _dstFile.write(reinterpret_cast<char *>(&_subchunk1Id), sizeof(_subchunk1Id));
+    _dstFile.write(reinterpret_cast<char *>(&_subchunk1Size), sizeof(_subchunk1Size));
+    _dstFile.write(reinterpret_cast<char *>(&_audioFormat), sizeof(_audioFormat));
+    _dstFile.write(reinterpret_cast<char *>(&_channelsNum), sizeof(_channelsNum));
+    _dstFile.write(reinterpret_cast<char *>(&_sampleRate), sizeof(_sampleRate));
+    _dstFile.write(reinterpret_cast<char *>(&_byteRate), sizeof(_byteRate));
+    _dstFile.write(reinterpret_cast<char *>(&_blockAlign), sizeof(_blockAlign));
+    _dstFile.write(reinterpret_cast<char *>(&_bitsPerSample), sizeof(_bitsPerSample));
+    _dstFile.write(reinterpret_cast<char *>(&_subchunk2Id), sizeof(_subchunk2Id));
+    _dstFile.write(reinterpret_cast<char *>(&_subchunk2Size), sizeof(_subchunk2Size));
+}
+
+bool WavFile::storeSamples(const std::vector<std::vector<int16_t>> &samples) {
+    std::cout << "samples.size(): " << samples.size() << std::endl;
+    std::cout << "samples[0].size(): " << samples[0].size() << std::endl;
+    for(uint64_t sampleIter = 0; sampleIter < _samplesPerChannel; ++sampleIter)
+    {
+        for(uint16_t channelIter = 0; channelIter < GetChannelsNum(); ++channelIter)
+        {
+            int16_t sampleBuff = samples[channelIter][sampleIter];
+            //std::cout << sampleBuff;
+            _dstFile.write(reinterpret_cast<char *>(&sampleBuff), sizeof(sampleBuff));
+        }
+    }
+}
+
+bool WavFile::storeSamples(const std::vector<int16_t> &samples) {
+    std::cout << "samples.size(): " << samples.size() << std::endl;
+    for(uint64_t sampleIter = 0; sampleIter < _samplesPerChannel; ++sampleIter)
+    {
+        int16_t sampleBuff = samples[sampleIter];
+        //std::cout << sampleBuff;
+        _dstFile.write(reinterpret_cast<char *>(&sampleBuff), sizeof(sampleBuff));
+    }
 }

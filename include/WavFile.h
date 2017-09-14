@@ -9,7 +9,7 @@
 
 namespace wf {
 
-enum wfResult {
+enum class wfResult {
     SUCCESS = 0,
     FILE_NOT_FOUND,
     HEADER_READ_ERROR,
@@ -23,6 +23,8 @@ public:
     WavFile(std::string srcPath);
     ~WavFile();
     wfResult open(std::string srcPath);
+    wfResult save(const std::vector<std::vector<int16_t>> &samples, uint32_t fs, std::string dstPath);
+    wfResult save(const std::vector<int16_t> &samples, uint32_t fs, std::string dstPath);
 
     void SetChunkId(uint32_t chunkId);
     void SetChunkSize(uint32_t chunkSize);
@@ -52,15 +54,24 @@ public:
     uint32_t GetSubchunk2Id();
     uint32_t GetSubchunk2Size();
 
+    std::vector<std::vector<int16_t>> data;
+
 private:
     bool loadHeader();
     bool testHeader();
     void processHeader();
     bool loadSamples();
+    void constFillHeader();
+    bool updateHeader();
+    bool updateHeader(const std::vector<std::vector<int16_t>> &samples);
+    bool updateHeader(const std::vector<int16_t> &samples);
+    bool storeHeader();
+    bool storeSamples(const std::vector<std::vector<int16_t>> &samples);
+    bool storeSamples(const std::vector<int16_t> &samples);
 
 	std::ifstream _srcFile;
 	std::ofstream _dstFile;
-    std::vector<std::vector<int16_t>> _data;
+    //std::vector<std::vector<int16_t>> _data;
 
     uint32_t _chunkId;
     uint32_t _chunkSize;
