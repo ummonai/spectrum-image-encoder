@@ -10,14 +10,12 @@ uint32_t getGrayscale(cimg_library::CImg<u_char> &src, uint32_t x, uint32_t y) {
 }
 
 int main(int argc, char *argv[]) {
-    cimg_library::CImg<u_char> src("../other/kalrinek.png");
-    uint32_t spectralRes = 512;
-    double lowFreqLimit = 20.0;
-    double highFreqLimit = 18000.0;
-    uint32_t pixelPerSecond = 128;
+    cimg_library::CImg<u_char> src("../other/test.png");
+    uint32_t spectralRes = 1024;
+    double lowFreqLimit = 1.0;
+    double highFreqLimit = 22050.0;
+    uint32_t pixelPerSecond = 64;
     uint32_t fs = 44100;
-    double amplitude = 1.0 / static_cast<double>(spectralRes);
-    amplitude = 1.0;
 
     double freqStepHz = (highFreqLimit-lowFreqLimit)/static_cast<double>(spectralRes);
     uint32_t timeStepSamples = fs / pixelPerSecond;
@@ -38,31 +36,23 @@ int main(int argc, char *argv[]) {
     double tailoffDecrement = 1.0 / tailoffSamples;
 
     uint32_t cnt = 0;
-
     for (uint32_t y=0; y<src.height(); ++y) {
         for (uint32_t x=0; x<src.width(); ++x) {
-            //while( getGrayscale(src,cnt,y) == getGrayscale(src,cnt+1,y) ) {
-            //    ++cnt;
-            //}
-            double currFreq = y * freqStepHz;
-            //amplitude = (1.0 - (getGrayscale(src,x,y) / 256.0)) / 512.0;
-            amplitude = (getGrayscale(src,x,y) / 256.0) / 512.0;
-            for(uint32_t it=0; it < timeStepSamples; ++it) {
-                double sampleD = amplitude * std::sin((2 * M_PIl * it * currFreq) / fs);
+            double currFreq = (spectralRes - y) * freqStepHz;
+            double amplitude = getGrayscale(src,x,y) / static_cast<double>(spectralRes) / 256.0;
 
+            for(uint32_t it=0; it < timeStepSamples; ++it) { // generate sine
+                double sinVal = std::sin((2.0 * M_PIl * static_cast<double>(it) * currFreq) / static_cast<double>(fs));
+                double sampleD = amplitude * sinVal;
 
-                if(it >= timeStepSamples - tailoffSamples) {
+                if(it >= timeStepSamples - tailoffSamples) { // tailoff
                     cnt++;
                     sampleD = sampleD * (1-(cnt*tailoffDecrement));
-
                 }
 
                 uint16_t sample = static_cast<int16_t>(sampleD * INT16_MAX);
-
                 buffer[(x*timeStepSamples)+it] = buffer[(x*timeStepSamples)+it] + sample;
             }
-
-            //x = x + cnt;
             cnt = 0;
         }
 
