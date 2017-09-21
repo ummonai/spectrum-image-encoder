@@ -51,6 +51,7 @@ include_directories(${CMAKE_SOURCE_DIR}/include)
 add_executable(${PROJ_NAME}
 	src/main.cpp
 	src/WavFile.cpp
+        src/Encoder.cpp
 )
 target_link_libraries(${PROJ_NAME}
 	${CImg_SYSTEM_LIBS}
