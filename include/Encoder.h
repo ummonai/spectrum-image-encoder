@@ -40,6 +40,9 @@ private:
     double _resizeRatio;
 
     bool _enableDebug;
+    bool _performResize;
+    bool _performTailoff;
+    double _tailoffFactor;
 
     std::vector<int16_t> _buffer;
 };
