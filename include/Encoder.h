@@ -20,6 +20,7 @@ public:
     seResult process();
     seResult save(std::string dstPath);
     void EnableDebugOutput(bool val);
+    uint32_t GetProgress();
 
 private:
     uint32_t getGsPixel(std::unique_ptr<cimg_library::CImg<u_char> > &src, uint32_t &x, uint32_t &y);
@@ -40,11 +41,11 @@ private:
     double _resizeRatio;
 
     bool _enableDebug;
-    bool _performResize;
     bool _performTailoff;
     double _tailoffFactor;
 
     std::vector<int16_t> _buffer;
+    uint32_t _progress;
 };
 
 }
