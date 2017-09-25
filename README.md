@@ -14,7 +14,10 @@ make
 
 ### Example input and output
 
-
+Meet Klarens, one of my cats:
+![](https://raw.githubusercontent.com/klmti/spectrum-image-encoder/master/misc/klarens.jpg)
+And his waveform and spectrum:
+![](https://raw.githubusercontent.com/klmti/spectrum-image-encoder/master/misc/klarens-spectrum.jpg)
 
 ### TODO
 
