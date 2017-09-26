@@ -223,7 +223,7 @@ void WavFile::processHeader() {
 
 bool WavFile::loadSamples() {
     // reserve the memory for the samples vector
-    data.resize(_channelsNum, std::vector<int16_t> (_samplesPerChannel, 0));
+    data.resize(_channelsNum, std::vector<int16_t> (_samplesPerChannel, 0)); //TODO!!!!!!!
 
     for(uint64_t sampleIter = 0; sampleIter < _samplesPerChannel; ++sampleIter)
     {

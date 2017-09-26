@@ -44,7 +44,7 @@ seResult Encoder::process() {
 
     if(_enableDebug) debugInfo();
 
-    _buffer.resize(_timeStepSamples*_src->width(), 0);
+    _buffer.reserve(_timeStepSamples*_src->width());
 
     const uint32_t tailoffSamples = _timeStepSamples * _tailoffFactor;
     const double tailoffDecrement = 1.0 / tailoffSamples;
@@ -59,19 +59,19 @@ seResult Encoder::process() {
             uint32_t tailoffCnt = 0;
 
             for(uint32_t it=0; it < _timeStepSamples; ++it) { // generate sine
-                const double sinVal = std::sin((2.0 * M_PIl * it * currFreq) / static_cast<double>(_fs));
-                const double sampleD = amplitude * sinVal;
+                const double currSineValue = std::sin((2.0 * M_PIl * it * currFreq) / static_cast<double>(_fs));
+                double sampleFloat = amplitude * currSineValue;
 
                 if(_performTailoff) {
                     // perform tailoff to avoid distortion
-                    if(it >= _timeStepSamples - tailoffSamples) { // tailoff
+                    if(it >= _timeStepSamples - tailoffSamples) {
                         tailoffCnt++;
-                        sampleD = sampleD * (1-(tailoffCnt*tailoffDecrement));
+                        sampleFloat = sampleFloat * (1-(tailoffCnt*tailoffDecrement));
                     }
                 }
 
-                const uint16_t sample = static_cast<int16_t>(sampleD * INT16_MAX);
-                _buffer[(x*_timeStepSamples)+it] = _buffer[(x*_timeStepSamples)+it] + sample;
+                const uint16_t sampleInt = static_cast<int16_t>(sampleInt * INT16_MAX);
+                _buffer[(x*_timeStepSamples)+it] = _buffer[(x*_timeStepSamples)+it] + sampleInt;
             }
 
             ++progressCnt;
