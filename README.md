@@ -15,9 +15,9 @@ make
 ### Example input and output
 
 Meet Klarens, one of my cats:
-![](https://raw.githubusercontent.com/klmti/spectrum-image-encoder/master/misc/klarens.jpg)
+![Klarens](misc/klarens.jpg)
 And his waveform and spectrum:
-![](https://raw.githubusercontent.com/klmti/spectrum-image-encoder/master/misc/klarens-spectrum.jpg)
+![Klarens waveform and spectrum](misc/klarens-spectrum.jpg)
 
 ### TODO
 
